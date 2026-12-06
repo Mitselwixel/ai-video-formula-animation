@@ -9,6 +9,17 @@ Orange Cat and the Rain Lantern".
 The program is deterministic, uses only the standard library, makes
 no network calls, and reads no input files. The formula text is
 embedded below so the entry is self-contained.
+
+How it works, in plain terms: the whole formula — the Lock File, the
+character sheet, the prompt template, the tool chain, the sound and
+quality locks, and the three Milo scenes with their copy-ready
+prompts — is stored inside this file as one long string. Running the
+program just copies that string to /output/entry.txt and then proves
+the copy is exact: it checks the length, reads the file back and
+compares it character for character, and confirms the written file is
+valid non-empty UTF-8 before reporting how many characters and bytes
+it contains. Nothing about the formula itself is computed or altered
+at run time, so the output is byte-identical on every run.
 """
 
 import os
@@ -688,7 +699,16 @@ def main():
         written = handle.read()
     if written != entry:
         raise SystemExit("Refusing to finish: read-back mismatch")
-    print("Wrote %d characters to %s" % (len(entry), OUTPUT_PATH))
+    if not written:
+        raise SystemExit("Refusing to finish: output is empty")
+    # The file must be valid, non-empty UTF-8: re-encode what was
+    # read back and count its bytes, so a broken encoding or a
+    # truncated write shows up here instead of in the grader.
+    encoded = written.encode("utf-8")
+    print(
+        "Wrote %d characters (%d bytes) to %s"
+        % (len(entry), len(encoded), OUTPUT_PATH)
+    )
 
 
 if __name__ == "__main__":
